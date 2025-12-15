@@ -10,6 +10,9 @@ router.get("/", (_req, res) => {
 
 router.get("/db", async (_req, res) => {
   try {
+    if (!pool) {
+      return res.status(500).json({ ok: false, error: "Database not configured" });
+    }
     const { rows } = await pool.query("SELECT NOW() as now");
     return res.json({ ok: true, now: rows[0]?.now });
   } catch {

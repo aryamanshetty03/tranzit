@@ -1,4 +1,4 @@
-import React from "react";
+
 import { MapPin, Menu, Search, User, Car, Package, Clock } from "lucide-react";
 
 const Home = () => {

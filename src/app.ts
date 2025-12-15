@@ -39,12 +39,12 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api", limiter, routes);
 
 // Health check endpoint
-app.get("/health", (req, res) => {
+app.get("/health", (_req: express.Request, res: express.Response) => {
   res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
 // 404 handler
-app.use((req, res) => {
+app.use((_req, res) => {
   res.status(404).json({ error: "Not Found" });
 });
 
@@ -52,9 +52,9 @@ app.use((req, res) => {
 app.use(
   (
     err: any,
-    req: express.Request,
+    _req: express.Request,
     res: express.Response,
-    next: express.NextFunction,
+    _next: express.NextFunction,
   ) => {
     console.error(err.stack);
     res.status(500).json({
