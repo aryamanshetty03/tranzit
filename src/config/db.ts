@@ -1,17 +1,18 @@
-import { Pool } from 'pg'
-import dotenv from 'dotenv'
+import { Pool } from "pg";
+import dotenv from "dotenv";
 
-dotenv.config()
+dotenv.config();
 
-const connectionString = process.env.SUPABASE_DB_URL || process.env.DATABASE_URL
+const connectionString =
+  process.env.SUPABASE_DB_URL || process.env.DATABASE_URL;
 
 const pool = connectionString
   ? new Pool({
-    connectionString,
-    ssl: connectionString?.includes('supabase.co')
-      ? { rejectUnauthorized: false }
-      : undefined
-  })
-  : null
+      connectionString,
+      ssl: connectionString?.includes("supabase.co")
+        ? { rejectUnauthorized: false }
+        : undefined,
+    })
+  : null;
 
-export { pool }
+export { pool };
