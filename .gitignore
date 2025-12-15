@@ -30,5 +30,5 @@ yarn-error.log*
 *.swo
 
 # Project Specific
-docker-compose.yml
+
 flutter_app/build/
