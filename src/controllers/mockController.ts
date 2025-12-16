@@ -5,7 +5,7 @@ import {
   getRide,
   updateRide,
   getDriver,
-} from "../mock/data.js";
+} from "../mock/data";
 
 // Mock login (no real auth for demo)
 export const mockLogin = (req: Request, res: Response) => {

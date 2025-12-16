@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Phone, ArrowRight, Loader2, KeyRound } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 
 const GlassContainer = ({
   children,
@@ -9,11 +10,14 @@ const GlassContainer = ({
   children: React.ReactNode;
   className?: string;
 }) => (
-  <div
-    className={`backdrop-blur-md bg-white/90 border border-white/50 rounded-2xl shadow-lg ${className}`}
+  <motion.div
+    initial={{ opacity: 0, y: 20, scale: 0.95 }}
+    animate={{ opacity: 1, y: 0, scale: 1 }}
+    transition={{ duration: 0.5, ease: "easeOut" }}
+    className={`backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl shadow-2xl ${className}`}
   >
     {children}
-  </div>
+  </motion.div>
 );
 
 const Login = () => {
@@ -26,6 +30,7 @@ const Login = () => {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+
     try {
       const res = await fetch("http://localhost:4000/api/auth/login", {
         method: "POST",
@@ -33,143 +38,185 @@ const Login = () => {
         body: JSON.stringify({ phone: phoneNumber }),
       });
       const data = await res.json();
+
       if (res.ok) {
-        alert(`Login successful! OTP: ${data.otp}`);
+        // In reality, SMS would be sent. For now, we alert the OTP purely for testing convenience.
+        // Or better, we log it to console so it doesn't interrupt the UI flow if the user checks devtools, 
+        // but since user can't see devtools easily, an Alert or Console Log is fine.
+        console.log("OTP Received:", data.otp);
+        // For user convenience in this prototype:
+        alert(`Development Mode: Your OTP is ${data.otp}`);
+
         setShowOtp(true);
       } else {
-        alert(`Error: ${data.error || "Login failed"}`);
+        alert(data.error || "Login failed");
       }
     } catch (err) {
-      alert("Failed to connect to backend. Is it running?");
-      console.error(err);
+      console.error("Login Error:", err);
+      alert("Failed to connect to server. Ensure backend is running on port 4000.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
+  const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Simulate OTP verification (Frontend only for now as requested)
-    setTimeout(() => {
-      setLoading(false);
-      if (otp.length >= 4) {
+
+    try {
+      const res = await fetch("http://localhost:4000/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: phoneNumber, otp }),
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
         navigate("/home");
       } else {
-        alert("Please enter a valid OTP");
+        alert(data.error || "Verification failed");
       }
-    }, 1000);
+    } catch (err) {
+      console.error("Verify Error:", err);
+      alert("Failed to verify OTP.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-inter text-slate-900">
-      <GlassContainer className="w-full max-w-md p-8">
-        <div className="text-center mb-8">
-          <h1 className="font-outfit text-3xl font-bold text-slate-900 mb-2">
-            TranzIT
-          </h1>
-          <p className="text-slate-500">Your ride, your way.</p>
+    <div className="min-h-screen relative flex items-center justify-center p-4 font-inter text-white overflow-hidden bg-[#0f172a]">
+      {/* Dynamic Background */}
+      <div className="absolute inset-0 z-0">
+        <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-purple-600/30 rounded-full blur-[120px] animate-pulse" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-blue-600/30 rounded-full blur-[120px] animate-pulse delay-1000" />
+      </div>
+
+      <GlassContainer className="w-full max-w-md p-8 relative z-10 bg-gradient-to-b from-white/10 to-white/5">
+        <div className="text-center mb-10">
+          <motion.h1
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="font-outfit text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400 mb-2"
+          >
+            TRANZIT
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+            className="text-slate-400"
+          >
+            The future of mobility
+          </motion.p>
         </div>
 
-        {!showOtp ? (
-          <form onSubmit={handleLogin} className="space-y-6">
-            <div className="space-y-2">
-              <label
-                htmlFor="phone"
-                className="block text-sm font-medium text-slate-700"
-              >
-                Phone Number
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <Phone size={18} />
-                </div>
-                <input
-                  type="tel"
-                  id="phone"
-                  required
-                  placeholder="+1 (555) 000-0000"
-                  className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white transition-all outline-none"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center py-3.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed group"
+        <AnimatePresence mode="wait">
+          {!showOtp ? (
+            <motion.form
+              key="login-form"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              onSubmit={handleLogin}
+              className="space-y-6"
             >
-              {loading ? (
-                <Loader2 className="animate-spin mr-2" size={20} />
-              ) : (
-                <span className="flex items-center">
-                  Continue{" "}
-                  <ArrowRight
-                    size={18}
-                    className="ml-2 group-hover:translate-x-1 transition-transform"
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-300 ml-1">
+                  Phone Number
+                </label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-blue-400 transition-colors">
+                    <Phone size={20} />
+                  </div>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+1 (555) 000-0000"
+                    className="block w-full pl-12 pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-white placeholder-slate-500 transition-all outline-none backdrop-blur-sm"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
                   />
-                </span>
-              )}
-            </button>
-          </form>
-        ) : (
-          <form
-            onSubmit={handleVerifyOtp}
-            className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300"
-          >
-            <div className="space-y-2">
-              <label
-                htmlFor="otp"
-                className="block text-sm font-medium text-slate-700"
-              >
-                Enter Verification Code
-              </label>
-              <p className="text-xs text-slate-400 mb-2">
-                Sent to {phoneNumber}
-              </p>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <KeyRound size={18} />
                 </div>
-                <input
-                  type="text"
-                  id="otp"
-                  required
-                  placeholder="• • • • • •"
-                  className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white transition-all outline-none tracking-widest text-lg"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                  maxLength={6}
-                />
               </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-100"
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                type="submit"
+                disabled={loading}
+                className="w-full flex items-center justify-center py-4 px-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white rounded-2xl font-bold shadow-lg shadow-blue-900/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
+              >
+                {loading ? (
+                  <Loader2 className="animate-spin" size={24} />
+                ) : (
+                  <span className="flex items-center">
+                    Continue <ArrowRight size={20} className="ml-2 group-hover:translate-x-1 transition-transform" />
+                  </span>
+                )}
+              </motion.button>
+            </motion.form>
+          ) : (
+            <motion.form
+              key="otp-form"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
+              onSubmit={handleVerifyOtp}
+              className="space-y-6"
             >
-              {loading ? (
-                <Loader2 className="animate-spin mr-2" size={20} />
-              ) : (
-                <span>Verify & Login</span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowOtp(false)}
-              className="w-full text-sm text-slate-500 hover:text-slate-700 py-2"
-            >
-              Change Phone Number
-            </button>
-          </form>
-        )}
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-slate-300 ml-1">
+                  Verification Code
+                </label>
+                <p className="text-xs text-slate-500 ml-1 mb-2">Sent to {phoneNumber}</p>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-purple-400 transition-colors">
+                    <KeyRound size={20} />
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    placeholder="• • • • • •"
+                    className="block w-full pl-12 pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 text-white placeholder-slate-500 transition-all outline-none backdrop-blur-sm tracking-[0.5em] text-lg font-mono text-center"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    maxLength={6}
+                  />
+                </div>
+              </div>
 
-        <div className="mt-8 text-center">
-          <p className="text-xs text-slate-400">
-            By continuing, you successfully agree to our Terms of Service.
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                type="submit"
+                disabled={loading}
+                className="w-full flex items-center justify-center py-4 px-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white rounded-2xl font-bold shadow-lg shadow-purple-900/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? (
+                  <Loader2 className="animate-spin" size={24} />
+                ) : (
+                  <span>Verify & Login</span>
+                )}
+              </motion.button>
+
+              <motion.button
+                whileTap={{ scale: 0.95 }}
+                type="button"
+                onClick={() => setShowOtp(false)}
+                className="w-full text-sm text-slate-400 hover:text-white py-2 transition-colors"
+              >
+                Change Phone Number
+              </motion.button>
+            </motion.form>
+          )}
+        </AnimatePresence>
+
+        <div className="mt-10 text-center">
+          <p className="text-xs text-slate-600">
+            By continuing, you agree to our Terms & Privacy Policy
           </p>
         </div>
       </GlassContainer>

@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { login } from "../controllers/authController";
+import { login, verify } from "../controllers/authController";
 
 const router = Router();
 router.post("/login", login);
+router.post("/verify", verify);
 
 export default router;
